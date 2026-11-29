@@ -76,7 +76,7 @@
     "src/nflengine/graph/tables.py": "820e4a2c9cb60188602fba7db376d73b0be46ea7ec0b798f9a5cce345bb4ef3e",
     "src/nflengine/graph/tables_extra.py": "83b6e6f653e7151d60877e4dbc9f547836ed91795d59cd133060c42deccdee00",
     "src/nflengine/ingest/__init__.py": "350c78b51eacdc4da8ba33b405e610c7039b7298491011d3404eb5d358f06001",
-    "src/nflengine/ingest/base.py": "3192e64f67e3e76f6868b4bb3169d75f514575cb0851a384392ffd552e4b4d59",
+    "src/nflengine/ingest/base.py": "abccc73bc99660b3b725062d3703eabab1844dce364f0afbab9017d9e458a074",
     "src/nflengine/ingest/espn.py": "668676588c914a282bd981f557b5ed7fbf8c0cd9e99ca78383b18a7293f93a08",
     "src/nflengine/ingest/http.py": "5675246e86a2f6a18d244f6475c72d98051c182d5ee99cc4efef0cd6609353f6",
     "src/nflengine/ingest/nflverse.py": "4f6ea38b9f840ff281c277e809fabc8c8458905a9a0a4b865f2d25abfa8e076e",
