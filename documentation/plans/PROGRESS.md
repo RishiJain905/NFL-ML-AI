@@ -157,7 +157,18 @@ One line per live week (`uv run nfl season weeks --season 2026`), plus any drift
 - week 08: published ✓ late (4.3 h after the first kickoff), checks passed first time, 1 drift alert (stale data source)
   - Run Thursday night 2026-10-29: stopped at curate on Thursday's CAR at GB (final, no play-by-play yet), fixed by D155, resumed from curate by Rishi. The alert is `espn/scoreboard` (newest snapshot 2026-10-14): every ingest since the week-8 run failed it (polars type inference, D156, fixed); the resume didn't re-ingest, so the next ingest clears it. Nothing reads the scoreboard. Then Update play calling (week 7 reviewed and graded, week 8 forecast) and `nfl history-graph append` (2026 weeks 1-7: 107 games, 17,389 plays; W&B `oyzosvzp`).
 
+- week 09: published ✓ late (4.2 h after the first kickoff), checks passed first time, 0 drift alerts
+- week 10: published ✓ late (28.3 h after the first kickoff), checks passed first time, 0 drift alerts
+- week 11: published ✓ on time (36.1 h before kickoff), checks passed first time, 0 drift alerts
+- week 12: published ✓ late (93.8 h after the first kickoff), checks passed first time, 0 drift alerts
+  - Run Sunday 2026-11-29 ~17:30 by Rishi: stopped at curate (`SchemaError`: nflverse's 2026 FTN file labels `date_pulled` `Etc/UTC`, earlier seasons `UTC`), fixed by D163, resumed from curate by the agent at Rishi's request (12.6 min). Only the two games not yet kicked off got new predictions (D55). Digest: one warning (`length_short`).
+
 ## Session log (newest first)
+### 2026-11-29: week 12 stopped at curate on a timezone label, fixed (D163) and published
+- **Rishi:** the run failed; get the week in regardless. Then "Ok go for it as we must fix it" for the D107 manifest refresh.
+- **Fix:** `ingest/base.normalize_utc` relabels UTC-alias datetime columns as `UTC` on raw reads; a scan of every raw dataset's newest parts found only FTN 2026 `date_pulled`. Test in `tests/test_ingest_store.py`. Manifest: only `ingest/base.py`'s line changed (a full `--write-manifest` would also have frozen the `forecastlab:` settings block). Commits `f351231`, `7000d41`.
+- **Ran:** `nfl weekly run --season 2026 --week 12 --from-step curate --launched-by agent`: every step ok, published, 0 alerts. The forecast lab and play-calling follow-ups were not run (the CLI doesn't chain them; the app's Update buttons do).
+- **Found:** `nfl season weeks` crashes on a cp1252 console on the ✓ character (`UnicodeEncodeError`); works with `PYTHONIOENCODING=utf-8`.
 ### 2026-11-22: the query agent benchmark: the RL model against DeepSeek (D162)
 - **Rishi:** "Delete the lossy BF16 and then resume the benchmarking as the GPU is free right now". The lossy bf16 folder and its BF16 / Q8_0 GGUFs (about 21 GB on F:) are deleted; the faithful step-40 Q8_0 and the SFT base stay.
 - **Ran:** Docker restarted (down after a reboot), all three Neo4j up; both graphs warmed (full property scans: weekly 71 s, history 23 s); `nfl ask bench answers`: 165 questions, 0 reference errors; smoke 10 (read every miss); the full run on step 40 (llama-server, 4 slots, thinking on) and DeepSeek V4.1 Flash max through the same harness ($0.18, a 3-question pre-flight then `--resume`). W&B `lp4yfe06`, `up3k6jso`.
