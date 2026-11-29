@@ -26,6 +26,18 @@ def test_write_and_read_latest_per_part(tmp_path: Path) -> None:
     assert len(manifest["files"]["season=2026.parquet"]["sha256"]) == 64
 
 
+def test_read_latest_concats_utc_aliases(tmp_path: Path) -> None:
+    # nflverse's 2026 FTN file labels date_pulled "Etc/UTC"; earlier seasons say "UTC".
+    s = SnapshotStore(tmp_path, "2026-11-29")
+    t = pl.datetime(2026, 11, 29, 12)
+    for part, tz in [("season=2025", "UTC"), ("season=2026", "Etc/UTC")]:
+        s.write_parquet("src", "ds", part, pl.select(d=t.dt.replace_time_zone(tz)))
+    df = s.read_latest("src", "ds")
+    assert df.schema["d"] == pl.Datetime("us", "UTC")
+    assert df["d"].n_unique() == 1  # same instant, only the label changed
+    assert s.read_latest_parts("src", "ds")["season=2026"].schema["d"].time_zone == "UTC"
+
+
 def test_json_roundtrip(tmp_path: Path) -> None:
     s = SnapshotStore(tmp_path, "2026-10-01")
     s.write_json("espn", "news_raw", "season=2026", {"articles": [1, 2]})

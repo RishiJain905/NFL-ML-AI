@@ -29,6 +29,32 @@ from nflengine.fsutil import replace_file
 
 SNAPSHOT_RE = re.compile(r"^snapshot=(\d{4}-\d{2}-\d{2})$")
 
+# Names for UTC that the upstream files use interchangeably. nflverse's 2026 FTN file
+# labels `date_pulled` "Etc/UTC" where 2022-2025 say "UTC"; polars won't concat the two.
+UTC_ALIASES = frozenset(
+    {
+        "Etc/UTC",
+        "Etc/UCT",
+        "Etc/Universal",
+        "Etc/Zulu",
+        "UCT",
+        "Universal",
+        "Zulu",
+        "Etc/GMT",
+        "GMT",
+    }
+)
+
+
+def normalize_utc(df: pl.DataFrame) -> pl.DataFrame:
+    """Relabel datetime columns in a UTC alias as plain "UTC" (same instants)."""
+    fix = [
+        pl.col(c).dt.replace_time_zone("UTC")
+        for c, t in df.schema.items()
+        if isinstance(t, pl.Datetime) and t.time_zone in UTC_ALIASES
+    ]
+    return df.with_columns(fix) if fix else df
+
 
 def today() -> str:
     return dt.date.today().isoformat()
@@ -127,7 +153,7 @@ class SnapshotStore:
     def read_latest_parts(self, source: str, dataset: str) -> dict[str, pl.DataFrame]:
         """{part: DataFrame} using the newest snapshot of every part."""
         return {
-            part: pl.read_parquet(p)
+            part: normalize_utc(pl.read_parquet(p))
             for part, p in sorted(self.latest_parts(source, dataset).items())
         }
 
@@ -135,7 +161,7 @@ class SnapshotStore:
         parts = self.latest_parts(source, dataset)
         if not parts:
             return None
-        frames = [pl.read_parquet(p) for _, p in sorted(parts.items())]
+        frames = [normalize_utc(pl.read_parquet(p)) for _, p in sorted(parts.items())]
         return pl.concat(frames, how="diagonal_relaxed") if len(frames) > 1 else frames[0]
 
     def read_latest_json(self, source: str, dataset: str, part: str) -> Any | None:
